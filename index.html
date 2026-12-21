@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lifts">
 <meta name="theme-color" content="#2f1259">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
 <title>Lift board</title>
-<meta name="claude:search" content="An iPhone-style workout tracker that reads a three-day lifting routine from a spreadsheet. Pick a day, swap, add, remove or reorder lifts, and log each set with weight and reps; sets show as gold weight plates that fill in. Change the program for good with the old lift moving to an extras list, add extras, log incline treadmill walks and see progress. Purple and gold with large titles, grouped lists and a translucent bottom tab bar.">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2eef8,#0c0716);--cell:light-dark(#fff,#1a1128);--fill:light-dark(#e9e3f2,#251a37);
@@ -179,13 +185,19 @@ dialog::backdrop{background:rgba(12,4,28,.45)}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab) + 12px);transform:translate(-50%,20px);opacity:0;visibility:hidden;background:light-dark(rgba(26,15,46,.94),rgba(244,239,251,.95));color:light-dark(#fff,#1a0f2e);padding:12px 18px;border-radius:22px;z-index:9;transition:.25s;width:max-content;max-width:calc(100vw - 32px);font-size:15px;font-weight:500;text-align:center;box-shadow:0 6px 24px rgba(20,8,40,.25)}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 #toast.bad{background:var(--gold);color:var(--gink)}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 24px) 28px calc(var(--safeb) + 24px);text-align:center}
+#gate[hidden]{display:none}
+#gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(30,10,60,.2)}
+#gate p{color:var(--mute);max-width:32ch;font-size:15px}
+#gate .tip{background:var(--cell);border-radius:12px;padding:12px 14px}
+#gate button{width:min(100%,320px);margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="top" id="top"><div>
   <span id="mini">Today</span>
-  <span id="status"><i></i><span id="stxt">Loading</span><button id="allow" type="button">Allow</button><button id="retry" type="button">Retry</button></span>
+  <span id="status"><i></i><span id="stxt">Loading</span><button id="allow" type="button">Sync</button><button id="retry" type="button">Retry</button></span>
 </div></div>
 
 <main>
@@ -260,7 +272,7 @@ dialog::backdrop{background:rgba(12,4,28,.45)}
     <div class="gh"><h3>Recent workouts</h3></div>
     <div id="plog"></div>
   </div>
-  <p class="foot">Everything comes from your <a href="https://docs.google.com/spreadsheets/d/1xvGVW6D3vok-BJt0_l4by6a_cfzQz95S0pUhDI9hKSA/edit">Workout Routine</a> sheet. Sets go to its Log tab; walks and extras go under Cardio.</p>
+  <p class="foot">Everything comes from your <a href="https://docs.google.com/spreadsheets/d/1xvGVW6D3vok-BJt0_l4by6a_cfzQz95S0pUhDI9hKSA/edit">Workout Routine</a> sheet. Sets go to its Log tab; walks and extras go under Cardio. <button type="button" class="lnk" id="signout" style="font-size:13px;min-height:32px;padding:0">Sign out</button></p>
 </section>
 </main>
 
@@ -280,16 +292,19 @@ dialog::backdrop{background:rgba(12,4,28,.45)}
   <div class="sb" id="dlgb"></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-
-<script id="snap" type="application/json">
-{"main":[["Day 1","sets","reps"],["stretches","3","5"],["Front Squat","4","5","","155lbs"],["Incline smith machine bench","3","6-8","","135lbs","3rd notch seat 1 up"],["Chest supported row","3","10","","35lbs each","Seated row","100 lbs (3-8)"],["calf raises","3","10","","155 lbs smith"],["Single arm bicep curl","3","8 each","","25 lbs"],["Single arm tricep","3","10 each","","30lbs"],["Day 2"],["Stretches"],["RDL","4","5","","160lbs"],["Standing Overhead press","3","6-8","","115 lbs smith"],["Seated row","3","8","","100lbs"],["Machine chest press","3","10","","90lbs"],["quad extension","3","8","","140 lbs"],["tricep","3","8"],[],["Day 3"],["psuh ups + band work + hips"],["Bench press","4","5","","175lbs","175 for 3"],["leg press","3","8-10","","230lbs level 2"],["single arm cable row","3","8 each side","","90lbs","Lat pulldown","100lbs"],["hamstring curls","3","8","","100 lbs","Legs press calf's","260lbs"],["bicep + tricep","3","8-10","","70lbs"],[],[],[],[],["Cardio (baseline 11° incline, 3 mph)"],["20 min, 1 mile","","","Tricep machine","60lbs"],["23 min, 1.20 miles, 250 cals","12°, 3 mph","","Bicep machine","50lbs"],["24 min, 1.30 miles, 290 cals","12°, 3.2 mph"],["26 min, 1.43, 315 cals","12°, 3.3 mph "],["25 min, 1.34 miles, 285 cals","12°, 3.2"],["25 min, 1.27, 270 cals","12°, 3.1 mph (never held on)"],["25 min, 1.30, 270 cals","12°, 3.1 mph ( no hold)"],["25 min, 1.25, 255 cals","11°, 3mph"],["27 min, 1.35, 280","11°, 3 mph"],["28 min, 1.40, 292","11°, 3 mph"],["26 min, 1.27, 270","11°, 3mph"],["25 min, 1.30, 280","11.5°, 3.2"],["30 min, 1.55, 320","11°, 3.1"],["20 min, 1.1, 230","12°, 3.1"],["30 Min, 1.1, 230","12°, 3.1"]],"log":[["Date","Workout","Exercise","Set","Reps","Weight (lb)","Notes"]]}
-</script>
+<div id="gate" hidden>
+  <img src="icon-192.png" alt="">
+  <h1>Lift board</h1>
+  <p id="gmsg"></p>
+  <p class="tip" id="gtip" hidden>Tip: in Safari, tap Share, then Add to Home Screen, so Lift board opens like an app.</p>
+  <button type="button" class="wide gold" id="gbtn">Sign in with Google</button>
+</div>
 
 <script>
 {
-const SID='1xvGVW6D3vok-BJt0_l4by6a_cfzQz95S0pUhDI9hKSA',SRV='Google Sheets';
+const CFG=window.LB_CONFIG||{},CID=CFG.clientId||'',SID=CFG.sheetId||'';
 const RANGES={main:'Sheet1!A1:H300',log:'Log!A1:G3000'};
-const raw=JSON.parse(document.getElementById('snap').textContent);
+const raw={main:[],log:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nums=s=>(String(s??'').match(/\d+(?:\.\d+)?/g)||[]).map(Number);
@@ -337,7 +352,9 @@ const loggedAny=()=>(S.plan?.items||[]).some(x=>x.done.length);
 let pending=null,editing=false,fresh=-1;
 const warmIcon='<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>';
 function renderToday(){
-  const pl=plan(),it=pl.items,cur=it[pl.cur];
+  const pl=plan();
+  if(!pl){$('th1').textContent='Today';$('tsub').textContent='Your program shows up here once your sheet loads.';['daypick','confirm','warm','list'].forEach(i=>$(i).innerHTML='');$('cur').innerHTML='<h2>Loading your program</h2>';$('finish').disabled=true;return}
+  const it=pl.items,cur=it[pl.cur];
   const dn=it.filter(x=>x.done.length>=x.sets).length;
   $('th1').textContent=pl.mixed?`${pl.base}, your way`:pl.base;
   $('tsub').textContent=it.length?`${dn} of ${it.length} lifts done${pl.mixed?'. Your sheet’s plan stays as it is.':''}`:'Add a lift to get going.';
@@ -416,8 +433,8 @@ function renderAll(){parse();if(S.plan)S.plan.items.forEach(x=>{const src=P.lib.
 
 /* ---------- routing ---------- */
 const VIEWS=['today','program','cardio','progress'],NAMES={today:'Today',program:'Program',cardio:'Cardio',progress:'Progress'};
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('mini').textContent=v==='today'&&S.plan?S.plan.base:NAMES[v];scrollTo(0,0)}
-addEventListener('hashchange',route);
+function route(keep){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('mini').textContent=v==='today'&&S.plan?S.plan.base:NAMES[v];if(!keep)scrollTo(0,0)}
+addEventListener('hashchange',()=>route());
 addEventListener('scroll',()=>$('top').classList.toggle('sc',scrollY>30),{passive:true});
 
 /* ---------- taps ---------- */
@@ -448,18 +465,60 @@ document.addEventListener('click',async e=>{
 $('dlgq').addEventListener('input',renderPick);
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
-/* ---------- live sheet ---------- */
-let mcp=null,live=0,lastAt=null,rt=null;
+/* ---------- Google sign-in + Sheets API ---------- */
+const SCOPE='https://www.googleapis.com/auth/spreadsheets email',API='https://sheets.googleapis.com/v4/spreadsheets/'+SID,RURI=location.origin+location.pathname;
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let TOK=ls.get('lb-tok'),lastAt=null,loading=false,lt=null;
+const tokOk=()=>TOK&&TOK.exp>Date.now()+60e3;
 function toast(m,bad){const t=$('toast');t.textContent=m;t.className='on'+(bad?' bad':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className=bad?'bad':'',3600)}
 function status(s,long,cls){$('stxt').textContent=s;$('status').title=long||s;$('status').className=cls||''}
-const valsOf=res=>{let p=res?.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&Array.isArray(p.values))return p.values;if(p&&p.range&&!p.values)return[];for(const c of res?.content||[]){if(c.type==='text'){try{const j=JSON.parse(c.text);if(Array.isArray(j.values))return j.values}catch(e){}}}return null};
-const MSG={needs_reauth:'Reconnect Google Sheets in claude.ai Settings, Connectors',server_not_connected:'Connect Google Sheets in claude.ai Settings, Connectors',approval_required:'Tap Allow to sync your sheet'};
-function onErr(err){const c=err?.code||'upstream_error';if(c==='approval_required')$('allow').style.display='inline-flex';if(live)return;status('Saved copy',MSG[c]||'Couldn’t reach your sheet; showing the copy from Dec 19','warn')}
-function onData(k,res){const v=valsOf(res);if(!v)return;raw[k]=v;live++;const t=res.cache?.storedAt?new Date(res.cache.storedAt):new Date();if(!lastAt||t>lastAt)lastAt=t;$('allow').style.display='none';status('Synced',`Synced ${lastAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`,'live');clearTimeout(rt);rt=setTimeout(()=>{const f=document.activeElement?.id;renderAll();if(f&&$(f))$(f).focus()},150)}
+const when=d=>{const t=today();return(d>=t?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ')+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+function gate(msg){$('gmsg').textContent=msg||'Sign in with the Google account that can open your Workout Routine sheet.';$('gate').hidden=false;$('gtip').hidden=!(navigator.standalone===false&&/iPhone|iPad|iPod/.test(navigator.userAgent))}
+function needSync(why){$('allow').style.display='inline-flex';status('Not synced',why||'Tap Sync to sign in','warn')}
+function signIn(silent){
+  if(!CID||!SID){gate('Almost ready: add your Google client ID and sheet ID to config.js (see the README).');return}
+  const st=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('lb-oauth',st);ls.set('lb-tab',location.hash.slice(1)||'today');
+  const q=new URLSearchParams({client_id:CID,redirect_uri:RURI,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st});
+  const hint=ls.get('lb-hint');if(hint)q.set('login_hint',hint);if(silent)q.set('prompt','none');
+  try{sessionStorage.setItem('lb-silent','1')}catch(e){}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q;
+}
+/* coming back from Google */
+(function(){const h=location.hash;if(!/access_token=|error=/.test(h))return;const q=new URLSearchParams(h.slice(1));
+  if(q.get('state')&&q.get('state')===ls.get('lb-oauth')&&q.get('access_token')){TOK={t:q.get('access_token'),exp:Date.now()+(+q.get('expires_in')||3600)*1000};ls.set('lb-tok',TOK)}
+  else if(q.get('error')&&!/login_required|interaction_required|consent_required/.test(q.get('error')))setTimeout(()=>toast('Google sign-in didn’t finish ('+q.get('error')+'). Try again.',true),300);
+  ls.del('lb-oauth');history.replaceState(null,'',location.pathname+'#'+(ls.get('lb-tab')||'today'));
+})();
+async function api(path,opt={}){
+  if(!tokOk())throw{auth:1,msg:'Sign in again to sync'};
+  let r;try{r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+TOK.t,'Content-Type':'application/json'}})}catch(e){throw{msg:'No connection. Your last-synced program is still here.'}}
+  if(r.ok)return r.json();
+  let m='';try{m=(await r.json()).error?.message||''}catch(e){}
+  if(r.status===401){TOK=null;ls.del('lb-tok');throw{auth:1,msg:'Your sign-in expired. Tap Sync.'}}
+  if(r.status===403&&/has not been used|is disabled/i.test(m))throw{msg:'Turn on the Google Sheets API in your Google Cloud project, then try again.'};
+  if(r.status===403)throw{msg:'This Google account can’t open your Workout Routine sheet. Sign in with the account that owns it.',stop:1};
+  if(r.status===404)throw{msg:'Your workout sheet wasn’t found. Check sheetId in config.js.',stop:1};
+  if(r.status===400&&/Unable to parse range/i.test(m))throw{msg:'Your sheet needs a tab named Log (and one named Sheet1). Add it, then tap Sync.',stop:1};
+  throw{msg:`Google Sheets didn’t answer (${r.status}). Try again in a minute.`};
+}
+async function load(){
+  if(loading)return;loading=true;status('Syncing','Reading your sheet','');
+  try{const keys=Object.keys(RANGES);const j=await api('/values:batchGet?'+keys.map(k=>'ranges='+encodeURIComponent(RANGES[k])).join('&'));
+    keys.forEach((k,i)=>raw[k]=(j.valueRanges?.[i]?.values)||[]);
+    if(!ls.get('lb-hint'))fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(TOK.t)).then(r=>r.json()).then(x=>x.email&&ls.set('lb-hint',x.email)).catch(()=>{});
+    lastAt=new Date();ls.set('lb-cache',{at:+lastAt,raw});
+    $('gate').hidden=true;$('allow').style.display='none';status('Synced',`Synced ${when(lastAt)}`,'live');
+    const y=scrollY,f=document.activeElement?.id;renderAll();route(true);scrollTo(0,y);if(f&&$(f))$(f).focus();
+  }catch(e){const has=raw.main.length;if(e.auth){has?needSync(e.msg):gate(e.msg)}else if(e.stop&&!has)gate(e.msg);else{status(lastAt?'Offline':'Error',e.msg,'warn');toast(e.msg,true)}}
+  finally{loading=false}
+}
 async function write(tool,input,ok){
-  if(!mcp){toast('Open this page in Claude to save to your sheet',true);return false}
-  try{await mcp.callTool(SRV,tool,{spreadsheetId:SID,...input});if(ok)toast(ok);mcp.invalidate(SRV,'get_values').catch(()=>{});return true}
-  catch(e){const c=e?.code;toast(c==='tool_error'?'Your sheet refused that: '+String(e.message||'').slice(0,120):MSG[c]||'Couldn’t reach your sheet. It’s saved here; tap Retry.',true);return false}
+  if(!tokOk()){needSync('Sign in to save');toast('Your sign-in expired. Tap Sync, then try again.',true);return false}
+  const{range,values}=input,r=encodeURIComponent(range);
+  try{if(tool==='append_values')await api(`/values/${r}:append?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE`,{method:'POST',body:JSON.stringify({values})});
+    else await api(`/values/${r}?valueInputOption=USER_ENTERED`,{method:'PUT',body:JSON.stringify({values})});
+    if(ok)toast(ok);clearTimeout(lt);lt=setTimeout(load,1200);return true}
+  catch(e){toast(e.msg||'Couldn’t save to your sheet. It’s saved here; tap Retry.',true);if(e.auth)needSync();return false}
 }
 /* sets that didn't reach the sheet wait in S.q */
 function qshow(){const n=(S.q||[]).length;$('retry').style.display=n?'inline-flex':'none';$('retry').textContent=`Retry ${n}`}
@@ -510,18 +569,23 @@ $('cf').addEventListener('submit',async e=>{e.preventDefault();const m=+$('c-min
   const top=(raw.main||[]).findIndex(r=>/^cardio/i.test(String(r?.[0]||'')))+1;
   const ok=await write('append_values',{range:`Sheet1!A${top}:B${top}`,values:[[a,b]]},`Walk saved: ${mi} mi in ${m} min`);$('c-go').disabled=false;
   if(ok){raw.main.push([a,b]);renderAll();$('c-min').value='';$('c-mi').value='';$('c-cal').value='';document.activeElement?.blur()}});
-$('allow').addEventListener('click',async()=>{if(!mcp)return;try{onData('main',await mcp.callTool(SRV,'get_values',{spreadsheetId:SID,range:RANGES.main}))}catch(e){onErr(e)}});
+$('allow').addEventListener('click',()=>signIn(false));
+$('gbtn').addEventListener('click',()=>signIn(false));
 $('retry').addEventListener('click',flush);
-
-renderAll();route();qshow();
-(async()=>{
-  try{mcp=await window.claude?.use?.('mcp')}catch(e){mcp=null}
-  if(!mcp){status('Saved copy','Open in Claude to sync with your sheet','warn');return}
-  status('Syncing','Reading your sheet','');
-  for(const k in RANGES)mcp.watchTool(SRV,'get_values',{spreadsheetId:SID,range:RANGES[k]},ev=>ev.type==='data'?onData(k,ev.result):onErr(ev.error),{cache:{staleTime:60000,gcTime:6048e5},refetchInterval:300000});
-})();
+$('signout').addEventListener('click',()=>{if(TOK)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(TOK.t),{method:'POST'}).catch(()=>{});TOK=null;['lb-tok','lb-cache','lb-hint'].forEach(ls.del);raw.main=[];raw.log=[];renderAll();gate('Signed out. Your program was removed from this phone.')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tokOk()&&(!lastAt||Date.now()-lastAt>120000))load()});
+/* boot */
+{const c=ls.get('lb-cache');if(c?.raw?.main?.length){Object.assign(raw,c.raw);lastAt=new Date(c.at);status('Saved',`Last synced ${when(lastAt)}`,'')}
+  renderAll();route();qshow();
+  let triedSilent=false;try{triedSilent=sessionStorage.getItem('lb-silent')==='1'}catch(e){}
+  if(!CID||!SID)gate('Almost ready: add your Google client ID and sheet ID to config.js (see the README).');
+  else if(tokOk())load();
+  else if(raw.main.length&&!triedSilent)signIn(true);
+  else if(raw.main.length)needSync();
+  else gate();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#cf input,#xf input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
